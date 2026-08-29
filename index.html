@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fieldwork Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #f0ede2;
+    --paper-dark: #e7e2d2;
+    --ink: #2b2a24;
+    --stamp: #b33a2e;
+    --olive: #6b7353;
+    --tape: #e8d9a0;
+    --line: #c9c2ac;
+    --card: #f8f6ee;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    background:
+      radial-gradient(ellipse at top left, rgba(107,115,83,0.08), transparent 50%),
+      var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    padding: 32px 20px 60px;
+  }
+  .wrap{ max-width: 1080px; margin: 0 auto; }
+
+  header{ margin-bottom: 28px; position:relative; }
+  .cover{
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 22px 26px;
+    box-shadow: 0 1px 0 var(--line), 0 8px 20px -12px rgba(0,0,0,0.25);
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width:6px;
+    background: repeating-linear-gradient(45deg, var(--olive), var(--olive) 6px, transparent 6px, transparent 12px);
+    opacity:0.5;
+  }
+  .eyebrow{
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--olive); margin: 0 0 6px; font-weight: 600;
+  }
+  h1{
+    font-family: 'Special Elite', monospace;
+    font-size: clamp(28px, 4vw, 40px);
+    margin: 0 0 4px; letter-spacing: 0.01em;
+  }
+  .sub{ margin:0; color:#5b5748; font-size: 13px; }
+
+  .tape{
+    position:absolute; top:-10px; right: 36px;
+    width: 92px; height: 30px; background: var(--tape);
+    opacity:0.85; transform: rotate(4deg);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+
+  .meta-row{
+    display:flex; gap:14px; margin-top:16px; flex-wrap:wrap;
+    font-size: 12px; color:#6b6656;
+  }
+  .meta-row span{ display:flex; align-items:center; gap:6px; }
+  .dot{ width:7px; height:7px; border-radius:50%; background: var(--olive); display:inline-block; }
+
+  .add-row{
+    display:flex; gap:8px; margin: 20px 0 26px;
+  }
+  .add-row input{
+    flex:1; font-family: inherit; font-size: 13px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 2px;
+    background: var(--card); color: var(--ink);
+  }
+  .add-row input:focus{ outline: 2px solid var(--olive); outline-offset: 1px; }
+  .add-row button{
+    font-family: 'Special Elite', monospace;
+    background: var(--ink); color: var(--paper);
+    border: none; border-radius: 2px; padding: 0 20px;
+    cursor:pointer; font-size: 14px; letter-spacing: 0.03em;
+  }
+  .add-row button:hover{ background: var(--olive); }
+
+  .board{
+    display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  @media (max-width: 800px){ .board{ grid-template-columns: 1fr; } }
+
+  .col{
+    background: rgba(255,255,255,0.35);
+    border: 1px dashed var(--line);
+    border-radius: 3px;
+    padding: 14px;
+    min-height: 260px;
+    transition: background 0.15s ease;
+  }
+  .col.dragover{ background: rgba(107,115,83,0.12); }
+
+  .col h2{
+    font-family: 'Special Elite', monospace;
+    font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;
+    margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+    color: var(--ink); display:flex; justify-content:space-between; align-items:center;
+  }
+  .col h2 .count{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; background: var(--ink); color: var(--paper);
+    padding: 1px 7px; border-radius: 10px;
+  }
+
+  .card{
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--olive);
+    border-radius: 2px;
+    padding: 12px 12px 12px 14px;
+    margin-bottom: 10px;
+    font-size: 13px; line-height: 1.45;
+    cursor: grab;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .card:active{ cursor: grabbing; }
+  .card.dragging{ opacity: 0.4; }
+  .card .row{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .card .del{
+    background:none; border:none; color:#a89f8a; cursor:pointer; font-size:13px;
+    padding: 0 2px; line-height:1;
+  }
+  .card .del:hover{ color: var(--stamp); }
+  .card .tag{
+    display:inline-block; margin-top:8px; font-size:10px; letter-spacing:0.05em;
+    color: var(--olive); text-transform: uppercase;
+  }
+
+  .stamp{
+    position:absolute; right: 8px; bottom: 6px;
+    font-family: 'Special Elite', monospace;
+    font-size: 11px; color: var(--stamp);
+    border: 2px solid var(--stamp);
+    border-radius: 4px;
+    padding: 1px 6px;
+    transform: rotate(-8deg);
+    opacity: 0.85;
+    letter-spacing: 0.06em;
+    pointer-events:none;
+  }
+
+  .empty{
+    font-size: 12px; color: #9a9482; text-align:center; padding: 24px 8px;
+    border: 1px dashed transparent;
+  }
+
+  footer{
+    margin-top: 30px; text-align:center; font-size: 11px; color:#8b8672;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="cover">
+      <div class="tape"></div>
+      <p class="eyebrow">Expedition No. 14 — Coastal Transect</p>
+      <h1>Fieldwork Board</h1>
+      <p class="sub">Drag cards between columns as work moves from the field to the log.</p>
+      <div class="meta-row">
+        <span><span class="dot"></span> Site: Tide Pool Grid B</span>
+        <span><span class="dot"></span> Recorder: you</span>
+        <span><span class="dot"></span> Season: Aug 2026</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="add-row">
+    <input id="newTask" type="text" placeholder="Add an observation or task to survey…" />
+    <button id="addBtn">Add</button>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <footer>Notes exist only in this session — refreshing the page clears the board.</footer>
+</div>
+
+<script>
+(function(){
+  const COLUMNS = [
+    { id: 'survey',  label: 'To Survey' },
+    { id: 'doing',   label: 'In Progress' },
+    { id: 'logged',  label: 'Logged' }
+  ];
+
+  let tasks = [
+    { id: crypto.randomUUID(), text: 'Count barnacle density, quadrat 3', col: 'survey' },
+    { id: crypto.randomUUID(), text: 'Photograph anemone cluster at low tide', col: 'survey' },
+    { id: crypto.randomUUID(), text: 'Measure salinity at pool B-2', col: 'doing' },
+    { id: crypto.randomUUID(), text: 'Tag and release sea star specimens', col: 'doing' },
+    { id: crypto.randomUUID(), text: 'Log water temperature, 7am reading', col: 'logged' },
+  ];
+
+  const board = document.getElementById('board');
+  const input = document.getElementById('newTask');
+  const addBtn = document.getElementById('addBtn');
+
+  function render(){
+    board.innerHTML = '';
+    COLUMNS.forEach(colDef => {
+      const colTasks = tasks.filter(t => t.col === colDef.id);
+      const col = document.createElement('div');
+      col.className = 'col';
+      col.dataset.col = colDef.id;
+
+      const h2 = document.createElement('h2');
+      h2.innerHTML = `<span>${colDef.label}</span><span class="count">${colTasks.length}</span>`;
+      col.appendChild(h2);
+
+      if(colTasks.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = colDef.id === 'logged' ? 'Nothing logged yet.' : 'Nothing here.';
+        col.appendChild(empty);
+      }
+
+      colTasks.forEach(task => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.draggable = true;
+        card.dataset.id = task.id;
+
+        const row = document.createElement('div');
+        row.className = 'row';
+        const span = document.createElement('span');
+        span.textContent = task.text;
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.textContent = '✕';
+        del.title = 'Remove';
+        del.addEventListener('click', () => {
+          tasks = tasks.filter(t => t.id !== task.id);
+          render();
+        });
+        row.appendChild(span);
+        row.appendChild(del);
+        card.appendChild(row);
+
+        if(colDef.id === 'logged'){
+          const stamp = document.createElement('div');
+          stamp.className = 'stamp';
+          stamp.textContent = 'LOGGED';
+          card.appendChild(stamp);
+        } else {
+          const tag = document.createElement('div');
+          tag.className = 'tag';
+          tag.textContent = colDef.id === 'survey' ? 'Awaiting field time' : 'In the field';
+          card.appendChild(tag);
+        }
+
+        card.addEventListener('dragstart', () => {
+          card.classList.add('dragging');
+          card.dataset.dragId = task.id;
+        });
+        card.addEventListener('dragend', () => card.classList.remove('dragging'));
+
+        col.appendChild(card);
+      });
+
+      col.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        col.classList.add('dragover');
+      });
+      col.addEventListener('dragleave', () => col.classList.remove('dragover'));
+      col.addEventListener('drop', (e) => {
+        e.preventDefault();
+        col.classList.remove('dragover');
+        const dragging = document.querySelector('.card.dragging');
+        if(!dragging) return;
+        const id = dragging.dataset.id;
+        const task = tasks.find(t => t.id === id);
+        if(task){ task.col = colDef.id; render(); }
+      });
+
+      board.appendChild(col);
+    });
+  }
+
+  function addTask(){
+    const text = input.value.trim();
+    if(!text) return;
+    tasks.push({ id: crypto.randomUUID(), text, col: 'survey' });
+    input.value = '';
+    render();
+  }
+
+  addBtn.addEventListener('click', addTask);
+  input.addEventListener('keydown', (e) => { if(e.key === 'Enter') addTask(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
